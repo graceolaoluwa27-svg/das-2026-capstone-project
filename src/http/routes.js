@@ -19,7 +19,7 @@ function searchCriteria(query) {
   };
 }
 
-export function registerApiRoutes(router, { authService, eventService, bookingService }) {
+export function registerApiRoutes(router, { authService, eventService, bookingService, waitlistService }) {
   router.get('/openapi.json', () => ({ status: 200, body: openApiDocument }));
 
   router.post('/api/auth/signup', async ({ body }) => ({
@@ -92,9 +92,29 @@ export function registerApiRoutes(router, { authService, eventService, bookingSe
     return { status: 200, body: await bookingService.pay(user.id, params.reference, body) };
   });
 
+  router.get('/api/bookings/:reference/refund-quote', async ({ request, params }) => {
+    const user = requireUser(request);
+    return { status: 200, body: await bookingService.quoteCancel(user.id, params.reference) };
+  });
+
   router.post('/api/bookings/:reference/cancel', async ({ request, params }) => {
     const user = requireUser(request);
     return { status: 200, body: await bookingService.cancel(user.id, params.reference) };
+  });
+
+  router.post('/api/waitlist', async ({ request, body }) => {
+    const user = requireUser(request);
+    return { status: 201, body: await waitlistService.join(user.id, body) };
+  });
+
+  router.get('/api/waitlist', async ({ request }) => {
+    const user = requireUser(request);
+    return { status: 200, body: { entries: await waitlistService.listMine(user.id) } };
+  });
+
+  router.post('/api/waitlist/:id/accept', async ({ request, params }) => {
+    const user = requireUser(request);
+    return { status: 201, body: await waitlistService.acceptOffer(user.id, params.id) };
   });
 
   return router;

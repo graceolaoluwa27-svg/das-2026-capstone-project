@@ -58,5 +58,13 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** Full auth backend, role & ownership guards, updated OpenAPI spec + `test/api.test.js` + `test/openapi.test.js`, new `test/auth.test.js`, and connected frontend pages.
 - **What was wrong (or "nothing"):** Updated `test/api.test.js` and `test/openapi.test.js` alongside `routes.js` and `openapi.js` because `api.test.js` still sent `x-user-id` and `openapi.test.js` asserts an exact route list. Also added a `PRAGMA table_info(users)` migration check in `src/db/connection.js` so any pre-existing `data/ticketing.db` file gets the new `password_hash` column automatically.
 
+## Build 8
+
+### Prompt 1: refunds, waitlist, expiry, and test suite (docs/build-8.md)
+- **What I asked:** Implement Build 8: `src/lib/clock.js`, `src/domain/refundPolicy.js`, paid booking cancellation with compare-and-set and mock gateway `refund()`, `src/services/seatService.js`, `src/services/waitlistService.js`, `src/jobs/maintenance.js`, UI updates for refund quotes/waitlist/offers, and full boundary/concurrency tests.
+- **What came back:** Controllable clock, refund policy, CAS `transitionBookingStatus` in both repositories, `waitlist_entries` schema/queries, seat/waitlist services, maintenance job, new API routes + OpenAPI, UI updates in `event.js` and `tickets.js`, and `test/refundAndWaitlist.test.js`.
+- **What was wrong (or "nothing"):** `test/api.test.js` had a Build 4 test asserting that cancelling a paid booking fails with `INVALID_STATE`; updated it to test cancelling twice (`INVALID_TRANSITION`) since paid cancellations now refund in Build 8. Also added `refunded_cents` and `expired_at` migration checks in `src/db/connection.js` for existing SQLite databases.
+
+
 
 

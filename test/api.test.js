@@ -22,6 +22,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
     let baseUrl;
     let gateway;
     let tokens;
+    let userIds;
 
     // A fresh server for every test, so no test depends on another.
     beforeEach(async () => {
@@ -34,6 +35,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
       });
       baseUrl = `http://127.0.0.1:${server.address().port}`;
       tokens = {};
+      userIds = {};
       for (const [key, role] of [
         [ORGANIZER, 'organizer'],
         [ADA, 'attendee'],
@@ -47,6 +49,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         });
         const data = await res.json();
         tokens[key] = data.token;
+        userIds[key] = data.user.id;
       }
     });
 
@@ -111,7 +114,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         const event = await createEvent();
         assert.equal(event.status, 'draft');
         assert.match(event.id, /^[0-9a-f-]{36}$/);
-        assert.equal(event.organizerId, ORGANIZER);
+        assert.equal(event.organizerId, userIds[ORGANIZER]);
         const list = await call('GET', '/api/events');
         assert.deepEqual(list.body.events, []);
       });
@@ -365,12 +368,8 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         assert.equal((await call('GET', `/api/events/${event.id}`)).body.tiers[0].seatsLeft, 3);
       });
 
-      it('refuses to cancel a paid booking for now, and a booking twice', async () => {
+      it('refuses to cancel a booking twice', async () => {
         const { tier } = await publishedEventWithTier({ capacity: 3 });
-        const paid = (await book(ADA, tier.id, 1)).body;
-        await pay(ADA, paid.reference);
-        assertError(await call('POST', `/api/bookings/${paid.reference}/cancel`, { user: ADA }), 409, 'INVALID_STATE');
-
         const pending = (await book(ADA, tier.id, 1)).body;
         await call('POST', `/api/bookings/${pending.reference}/cancel`, { user: ADA });
         assertError(await call('POST', `/api/bookings/${pending.reference}/cancel`, { user: ADA }), 409, 'INVALID_TRANSITION');

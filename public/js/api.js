@@ -98,3 +98,19 @@ export function pay(reference, { paymentToken }) {
 export function cancelBooking(reference) {
   return request('POST', `/api/bookings/${encodeURIComponent(reference)}/cancel`);
 }
+
+export function getRefundQuote(reference) {
+  return request('GET', `/api/bookings/${encodeURIComponent(reference)}/refund-quote`);
+}
+
+export function joinWaitlist({ tierId, quantity = 1 }) {
+  return request('POST', '/api/waitlist', { tierId, quantity });
+}
+
+export function listWaitlist() {
+  return request('GET', '/api/waitlist');
+}
+
+export function acceptWaitlistOffer(entryId) {
+  return request('POST', `/api/waitlist/${encodeURIComponent(entryId)}/accept`);
+}

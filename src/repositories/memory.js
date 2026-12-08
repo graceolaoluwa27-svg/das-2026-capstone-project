@@ -14,6 +14,7 @@ export function createMemoryRepository() {
   const events = new Map(); // eventId -> event
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
+  const waitlist = new Map(); // id -> waitlist entry
 
   return {
     async insertUser(user) {
@@ -88,6 +89,50 @@ export function createMemoryRepository() {
     },
     async listBookingsByUser(userId) {
       return [...bookings.values()].filter((booking) => booking.userId === userId).map(copy);
+    },
+    async transitionBookingStatus(reference, fromStatus, toStatus, fields = {}) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== fromStatus) return null;
+      const updated = { ...booking, ...fields, status: toStatus };
+      bookings.set(reference, updated);
+      return copy(updated);
+    },
+    async listExpiredPendingBookings(cutoffIso) {
+      return [...bookings.values()]
+        .filter((b) => b.status === 'pending' && b.createdAt <= cutoffIso)
+        .map(copy);
+    },
+
+    async insertWaitlistEntry(entry) {
+      waitlist.set(entry.id, copy(entry));
+      return copy(entry);
+    },
+    async findWaitlistEntryById(id) {
+      return copy(waitlist.get(id));
+    },
+    async findActiveWaitlistEntry(tierId, userId) {
+      return copy(
+        [...waitlist.values()].find(
+          (e) => e.tierId === tierId && e.userId === userId && (e.status === 'waiting' || e.status === 'offered'),
+        ),
+      );
+    },
+    async listWaitingForTier(tierId) {
+      return [...waitlist.values()]
+        .filter((e) => e.tierId === tierId && e.status === 'waiting')
+        .map(copy);
+    },
+    async listWaitlistForUser(userId) {
+      return [...waitlist.values()].filter((e) => e.userId === userId).map(copy);
+    },
+    async listExpiredOffers(nowIso) {
+      return [...waitlist.values()]
+        .filter((e) => e.status === 'offered' && e.offerExpiresAt && e.offerExpiresAt <= nowIso)
+        .map(copy);
+    },
+    async updateWaitlistEntry(entry) {
+      waitlist.set(entry.id, copy(entry));
+      return copy(entry);
     },
 
     close() {},

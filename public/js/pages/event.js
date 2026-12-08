@@ -1,4 +1,4 @@
-import { cancelBooking, createBooking, getEvent, pay } from '../api.js';
+import { cancelBooking, createBooking, getEvent, joinWaitlist, pay } from '../api.js';
 import { renderNav } from '../session.js';
 import { clear, el, formatCountdown, formatDate, formatPrice } from '../ui.js';
 
@@ -78,6 +78,42 @@ function renderTiers(event) {
       soldOut ? 'Sold out' : 'Book tickets',
     );
 
+    const waitlistBtn = soldOut
+      ? el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-secondary',
+            onClick: async () => {
+              clearPageError();
+              waitlistBtn.disabled = true;
+              try {
+                const entry = await joinWaitlist({ tierId: tier.id, quantity: 1 });
+                waitlistBtn.textContent = `On waitlist (#${entry.position})`;
+              } catch (error) {
+                if (error.status === 401) {
+                  clear(eventError);
+                  eventError.appendChild(document.createTextNode('Please '));
+                  eventError.appendChild(
+                    el(
+                      'a',
+                      { href: `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}` },
+                      'sign in',
+                    ),
+                  );
+                  eventError.appendChild(document.createTextNode(' to join the waitlist.'));
+                  eventError.hidden = false;
+                } else {
+                  showPageError(error.message || 'Could not join waitlist.');
+                }
+                waitlistBtn.disabled = false;
+              }
+            },
+          },
+          'Join waitlist',
+        )
+      : null;
+
     const row = el('div', { className: `tier-row ${soldOut ? 'is-sold-out' : ''}` }, [
       el('div', { className: 'tier-info' }, [
         el('h3', {}, tier.name),
@@ -96,6 +132,7 @@ function renderTiers(event) {
           select,
         ]),
         bookBtn,
+        waitlistBtn,
       ]),
     ]);
 

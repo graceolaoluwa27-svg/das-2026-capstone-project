@@ -29,5 +29,12 @@ export function openDatabase(path = MEMORY) {
   if (!userCols.some((col) => col.name === 'password_hash')) {
     db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT;');
   }
+  const bookingCols = db.prepare('PRAGMA table_info(bookings)').all();
+  if (!bookingCols.some((col) => col.name === 'refunded_cents')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN refunded_cents INTEGER;');
+  }
+  if (!bookingCols.some((col) => col.name === 'expired_at')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN expired_at TEXT;');
+  }
   return db;
 }

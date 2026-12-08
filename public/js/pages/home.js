@@ -18,9 +18,10 @@ function renderEventCard(event) {
 
   return el('article', { className: 'panel event-card' }, [
     el('div', {}, [
+      el('span', { className: 'city-pill' }, event.city),
       el('h2', {}, event.title),
       el('div', { className: 'event-meta' }, [
-        el('span', {}, `${event.city} · ${event.venue || 'Venue TBA'}`),
+        el('span', {}, event.venue || 'Venue TBA'),
         el('span', {}, formatDate(event.startsAt)),
       ]),
     ]),
@@ -53,6 +54,7 @@ function readCriteria() {
 
 async function loadEvents() {
   errorBanner.hidden = true;
+  resultsCount.textContent = 'Loading events...';
   try {
     const { criteria, sortBy } = readCriteria();
     const { events } = await listEvents(criteria, sortBy);
@@ -64,7 +66,7 @@ async function loadEvents() {
     if (events.length === 0) {
       eventsList.appendChild(
         el('div', { className: 'panel' }, [
-          el('p', { className: 'muted' }, 'No published events match your filters.'),
+          el('p', { className: 'muted' }, 'No published events match your filters. If the database is empty, run `npm run seed` or create an event as an organizer.'),
         ]),
       );
       return;
@@ -74,9 +76,16 @@ async function loadEvents() {
       eventsList.appendChild(renderEventCard(event));
     }
   } catch (error) {
+    resultsCount.textContent = '';
     errorBanner.textContent = error.message || 'Could not load events.';
     errorBanner.hidden = false;
   }
+}
+
+let filterTimer = null;
+function scheduleLoadEvents() {
+  window.clearTimeout(filterTimer);
+  filterTimer = window.setTimeout(loadEvents, 180);
 }
 
 async function init() {
@@ -91,6 +100,8 @@ async function init() {
     loadEvents();
   });
 
+  qInput.addEventListener('input', scheduleLoadEvents);
+  maxPriceInput.addEventListener('input', scheduleLoadEvents);
   citySelect.addEventListener('change', loadEvents);
   sortSelect.addEventListener('change', loadEvents);
 

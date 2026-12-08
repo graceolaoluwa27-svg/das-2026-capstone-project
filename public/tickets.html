@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>My Tickets — Event Ticketing</title>
-    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
     <header class="site-header">
@@ -19,15 +19,22 @@
 
     <main class="container">
       <section class="page-intro">
-        <h1>My Tickets</h1>
-        <p class="muted">View your bookings, complete pending payments, or cancel unpaid holds.</p>
+        <h1>My Tickets & Waitlist</h1>
+        <p class="muted">Manage your bookings, preview refunds before cancelling, and accept waitlist offers.</p>
       </section>
 
       <div id="tickets-error" class="alert alert-error" role="alert" hidden></div>
+      <div id="tickets-status" class="alert alert-success" role="status" hidden></div>
       <p id="tickets-loading" class="muted">Loading your bookings...</p>
+
+      <section id="waitlist-section" class="panel" hidden>
+        <h2>Waitlist & Seat Offers</h2>
+        <div id="waitlist-list" class="tier-list"></div>
+      </section>
+
       <section id="tickets-list" class="tier-list" aria-label="Your bookings"></section>
     </main>
 
-    <script type="module" src="/js/pages/tickets.js"></script>
+    <script type="module" src="js/pages/tickets.js"></script>
   </body>
 </html>
