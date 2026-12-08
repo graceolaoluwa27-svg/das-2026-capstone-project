@@ -4,6 +4,7 @@ import { Router } from './http/router.js';
 import { registerApiRoutes } from './http/routes.js';
 import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
 import { createSqliteRepository } from './repositories/sqlite.js';
+import { createAuthService } from './services/authService.js';
 import { createBookingService } from './services/bookingService.js';
 import { createEventService } from './services/eventService.js';
 import { DATABASE_PATH, PORT } from './config.js';
@@ -15,9 +16,10 @@ export function createTicketingServer({
   repository = createSqliteRepository(),
   paymentGateway = createMockPaymentGateway(),
 } = {}) {
+  const authService = createAuthService({ repository });
   const eventService = createEventService({ repository });
   const bookingService = createBookingService({ repository, paymentGateway });
-  const router = registerApiRoutes(new Router(), { eventService, bookingService });
+  const router = registerApiRoutes(new Router(), { authService, eventService, bookingService });
   return createAppServer({ router });
 }
 

@@ -107,5 +107,11 @@ export function createEventService({ repository }) {
       );
       return searchEvents(summaries, criteria, sortBy);
     },
+
+    async listOrganizerEvents(actorId) {
+      const organizerId = requireActor(actorId);
+      const own = (await repository.listEvents()).filter((event) => event.organizerId === organizerId);
+      return Promise.all(own.map(withTiers));
+    },
   };
 }
