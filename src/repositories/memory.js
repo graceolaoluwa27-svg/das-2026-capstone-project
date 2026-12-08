@@ -97,6 +97,13 @@ export function createMemoryRepository() {
       bookings.set(reference, updated);
       return copy(updated);
     },
+    async checkInBooking(reference, checkedInAt) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== 'paid') return null;
+      const updated = { ...booking, status: 'checked_in', checkedInAt };
+      bookings.set(reference, updated);
+      return copy(updated);
+    },
     async listExpiredPendingBookings(cutoffIso) {
       return [...bookings.values()]
         .filter((b) => b.status === 'pending' && b.createdAt <= cutoffIso)

@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   created_at      TEXT NOT NULL,
   paid_at         TEXT,
   cancelled_at    TEXT,
-  expired_at      TEXT
+  expired_at      TEXT,
+  checked_in_at   TEXT
 );
 
 CREATE TABLE IF NOT EXISTS waitlist_entries (

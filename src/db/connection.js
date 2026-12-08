@@ -36,5 +36,8 @@ export function openDatabase(path = MEMORY) {
   if (!bookingCols.some((col) => col.name === 'expired_at')) {
     db.exec('ALTER TABLE bookings ADD COLUMN expired_at TEXT;');
   }
+  if (!bookingCols.some((col) => col.name === 'checked_in_at')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT;');
+  }
   return db;
 }

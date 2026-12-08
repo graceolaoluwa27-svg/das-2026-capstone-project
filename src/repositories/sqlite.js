@@ -62,6 +62,7 @@ const toBooking = (row) =>
     paidAt: row.paid_at,
     cancelledAt: row.cancelled_at,
     expiredAt: row.expired_at,
+    checkedInAt: row.checked_in_at,
   });
 
 const toWaitlistEntry = (row) =>
@@ -131,6 +132,10 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     transitionBookingStatus: db.prepare(
       `UPDATE bookings SET status = ?, refunded_cents = ?, cancelled_at = ?, expired_at = ?
        WHERE reference = ? AND status = ?`,
+    ),
+    checkInBooking: db.prepare(
+      `UPDATE bookings SET status = 'checked_in', checked_in_at = ?
+       WHERE reference = ? AND status = 'paid'`,
     ),
     listExpiredPendingBookings: db.prepare(
       `SELECT * FROM bookings WHERE status = 'pending' AND created_at <= ?`,
@@ -277,6 +282,11 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         reference,
         fromStatus,
       );
+      if (result.changes !== 1) return null;
+      return findBooking(reference);
+    },
+    async checkInBooking(reference, checkedInAt) {
+      const result = sql.checkInBooking.run(checkedInAt, reference);
       if (result.changes !== 1) return null;
       return findBooking(reference);
     },

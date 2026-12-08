@@ -6,14 +6,10 @@ import { newId, referenceCode } from '../domain/ids.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
 import { requireQuantity, requireText, soldOutError } from '../domain/validation.js';
 import { systemClock } from '../lib/clock.js';
+import { signTicketToken } from '../lib/ticketToken.js';
 import { requireActor } from './eventService.js';
 
 export const DEFAULT_HOLD_MS = 10 * 60 * 1000;
-
-function toPublicBooking(booking) {
-  const { id, userId, chargeId, ...visible } = booking;
-  return visible;
-}
 
 export function createBookingService({
   repository,
@@ -22,8 +18,20 @@ export function createBookingService({
   clock = systemClock,
   now,
   holdMs = DEFAULT_HOLD_MS,
+  ticketSecret,
 }) {
   const currentTime = () => (now ? now() : clock.now());
+
+  function toPublicBooking(booking) {
+    const { id, userId, chargeId, ...visible } = booking;
+    if (booking.status === 'paid' && ticketSecret) {
+      visible.ticketToken = signTicketToken(booking.reference, {
+        secret: ticketSecret,
+        now: () => currentTime().getTime(),
+      });
+    }
+    return visible;
+  }
 
   async function releaseSeatsAndOffer(tierId, quantity) {
     if (seatService) {
