@@ -10,6 +10,7 @@ describe('OpenAPI document', () => {
     eventService: {},
     bookingService: {},
     waitlistService: {},
+    checkinService: {},
   });
   router.get('/health', () => {});
 
@@ -46,6 +47,7 @@ describe('OpenAPI document', () => {
       'POST /api/waitlist',
       'GET /api/waitlist',
       'POST /api/waitlist/{id}/accept',
+      'POST /api/checkin',
     ];
     assert.deepEqual(operations.map(({ method, path }) => `${method} ${path}`).sort(), expected.sort());
   });

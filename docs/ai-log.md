@@ -65,6 +65,14 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** Controllable clock, refund policy, CAS `transitionBookingStatus` in both repositories, `waitlist_entries` schema/queries, seat/waitlist services, maintenance job, new API routes + OpenAPI, UI updates in `event.js` and `tickets.js`, and `test/refundAndWaitlist.test.js`.
 - **What was wrong (or "nothing"):** `test/api.test.js` had a Build 4 test asserting that cancelling a paid booking fails with `INVALID_STATE`; updated it to test cancelling twice (`INVALID_TRANSITION`) since paid cancellations now refund in Build 8. Also added `refunded_cents` and `expired_at` migration checks in `src/db/connection.js` for existing SQLite databases.
 
+## Build 9
+
+### Prompt 1: QR check-in, security headers, rate limiting, and CI (docs/build-9.md)
+- **What I asked:** Implement Build 9: `src/lib/ticketToken.js` (HMAC-SHA256 `{ ref, iat }` with separate env secret), `public/js/qr.js` + QR codes on `tickets.html`, `src/services/checkinService.js` + `POST /api/checkin` + `public/checkin.html` (atomic single-`UPDATE`), `src/http/securityHeaders.js`, `src/lib/rateLimit.js`, `.github/workflows/ci.yml`, `docs/security-checklist.md`, `.env.example`, and tests.
+- **What came back:** Complete check-in flow, SVG QR code renderer, strict CSP & security headers, per-IP rate limiting on login and check-in, GitHub Actions CI workflow, security checklist, `.env.example`, and `test/checkinAndSecurity.test.js`.
+- **What was wrong (or "nothing"):** `/docs` (`public/docs.html`) loads Scalar from `cdn.jsdelivr.net` with an inline script, so `securityHeaders.js` applies strict `script-src 'self'` CSP everywhere except `/docs`. Also `ticketToken.js` enforces no hardcoded default secret, while `server.js` throws if `TICKET_SECRET` is missing when `NODE_ENV === 'production'`.
+
+
 
 
 

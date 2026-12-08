@@ -7,6 +7,7 @@ import {
   pay,
 } from '../api.js';
 import { getUser, renderNav } from '../session.js';
+import { renderQrSvg } from '../qr.js';
 import { clear, el, formatCountdown, formatDate, formatPrice } from '../ui.js';
 
 const errorBox = document.getElementById('tickets-error');
@@ -152,8 +153,17 @@ function renderBookingRow(booking) {
         booking.refundedCents !== undefined
           ? el('span', {}, `Refunded: ${formatPrice(booking.refundedCents)}`)
           : null,
+        booking.checkedInAt
+          ? el('span', {}, `Checked in: ${formatDate(booking.checkedInAt)}`)
+          : null,
         el('span', { className: `badge ${badgeClass}` }, booking.status),
       ]),
+      booking.ticketToken
+        ? el('div', { className: 'event-meta' }, [
+            renderQrSvg(booking.ticketToken, 136),
+            el('span', { className: 'code-pill' }, booking.ticketToken),
+          ])
+        : null,
     ]),
     el('div', { className: 'tier-controls' }, [...actions, cancelConfirmArea]),
   ]);

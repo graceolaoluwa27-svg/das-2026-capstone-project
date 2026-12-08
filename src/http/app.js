@@ -5,6 +5,7 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { Router } from './router.js';
+import { applySecurityHeaders } from './securityHeaders.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const CONTENT_TYPES = {
@@ -27,6 +28,7 @@ const STATUS_BY_CODE = {
   VALIDATION: 400,
   INVALID_JSON: 400,
   INVALID_PATH: 400,
+  INVALID_TICKET: 400,
   UNAUTHENTICATED: 401,
   INVALID_CREDENTIALS: 401,
   PAYMENT_DECLINED: 402,
@@ -41,6 +43,9 @@ const STATUS_BY_CODE = {
   NOT_SOLD_OUT: 409,
   ALREADY_ON_WAITLIST: 409,
   OFFER_EXPIRED: 409,
+  WRONG_EVENT: 409,
+  ALREADY_CHECKED_IN: 409,
+  RATE_LIMITED: 429,
 };
 
 function sendJson(response, status, body) {
@@ -134,6 +139,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost');
+      applySecurityHeaders(response, url.pathname);
       const route = router.match(request.method ?? 'GET', url.pathname);
       const body = await readJsonBody(request);
 

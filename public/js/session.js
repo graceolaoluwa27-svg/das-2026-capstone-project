@@ -41,6 +41,9 @@ export function renderNav(navElement) {
     if (user.role === 'organizer') {
       navElement.appendChild(el('a', { href: '/organizer' }, 'Organizer'));
     }
+    if (user.role === 'staff') {
+      navElement.appendChild(el('a', { href: '/checkin' }, 'Check-in'));
+    }
   }
   navElement.appendChild(el('a', { href: '/docs' }, 'API Docs'));
 

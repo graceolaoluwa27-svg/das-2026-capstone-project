@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staff Check-in — Event Ticketing</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">Event Ticketing</a>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="/">Events</a>
+          <a href="/docs">API Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="page-intro">
+        <h1>Door Check-in</h1>
+        <p class="muted">Staff only: paste or scan a ticket QR token to admit an attendee.</p>
+      </section>
+
+      <div id="checkin-error" class="alert alert-error" role="alert" hidden></div>
+      <div id="checkin-success" class="alert alert-success" role="status" hidden></div>
+
+      <section id="checkin-panel" class="panel" hidden>
+        <form id="checkin-form" class="payment-form">
+          <div class="field">
+            <label for="checkin-token">Ticket QR token</label>
+            <input id="checkin-token" name="token" type="text" required placeholder="Paste signed ticket token..." />
+          </div>
+          <div class="field">
+            <label for="checkin-event">Event (optional filter)</label>
+            <select id="checkin-event" name="eventId">
+              <option value="">Any event</option>
+            </select>
+          </div>
+          <button id="checkin-submit" type="submit" class="btn btn-primary">Verify & admit</button>
+        </form>
+      </section>
+    </main>
+
+    <script type="module" src="js/pages/checkin.js"></script>
+  </body>
+</html>

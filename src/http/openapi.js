@@ -377,6 +377,30 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/checkin': {
+      post: {
+        tags: ['Bookings'],
+        summary: 'Check in a ticket QR token (staff only)',
+        operationId: 'checkIn',
+        security: asUser,
+        requestBody: {
+          required: true,
+          ...json({
+            type: 'object',
+            required: ['token'],
+            properties: { token: { type: 'string' }, eventId: { type: 'string' } },
+          }),
+        },
+        responses: {
+          200: { description: 'Admitted.', ...json({ type: 'object', properties: { admitted: { type: 'boolean' }, checkedInAt: { type: 'string', format: 'date-time' }, booking: ref('Booking') } }) },
+          400: errorResponse('Forged or invalid ticket token.', ['INVALID_TICKET', 'VALIDATION']),
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          409: errorResponse('Duplicate scan, wrong event, or cancelled booking.', ['ALREADY_CHECKED_IN', 'WRONG_EVENT', 'INVALID_STATE']),
+          429: errorResponse('Too many check-in attempts.', ['RATE_LIMITED']),
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
