@@ -1,4 +1,5 @@
 import { listCities, listEvents } from '../api.js';
+import { renderNav } from '../session.js';
 import { clear, el, formatDate, formatPrice } from '../ui.js';
 
 const form = document.getElementById('filters-form');
@@ -79,6 +80,7 @@ async function loadEvents() {
 }
 
 async function init() {
+  renderNav(document.querySelector('.header-nav'));
   const cities = await listCities();
   for (const city of cities) {
     citySelect.appendChild(el('option', { value: city }, city));

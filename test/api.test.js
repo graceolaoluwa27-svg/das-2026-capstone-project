@@ -21,6 +21,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
     let server;
     let baseUrl;
     let gateway;
+    let tokens;
 
     // A fresh server for every test, so no test depends on another.
     beforeEach(async () => {
@@ -32,6 +33,21 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         server.listen(0, '127.0.0.1', resolve);
       });
       baseUrl = `http://127.0.0.1:${server.address().port}`;
+      tokens = {};
+      for (const [key, role] of [
+        [ORGANIZER, 'organizer'],
+        [ADA, 'attendee'],
+        [BAYO, 'attendee'],
+        ['other-org', 'organizer'],
+      ]) {
+        const res = await fetch(`${baseUrl}/api/auth/signup`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: `${key}@example.com`, password: 'password123', role }),
+        });
+        const data = await res.json();
+        tokens[key] = data.token;
+      }
     });
 
     after(async () => {
@@ -40,7 +56,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
 
     async function call(method, path, { user, body } = {}) {
       const headers = {};
-      if (user) headers['x-user-id'] = user;
+      if (user) headers.authorization = `Bearer ${tokens[user] ?? user}`;
       if (body !== undefined) headers['content-type'] = 'application/json';
       const response = await fetch(`${baseUrl}${path}`, {
         method,

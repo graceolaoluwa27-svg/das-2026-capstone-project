@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Tickets — Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">Event Ticketing</a>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="/">Events</a>
+          <a href="/docs">API Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="page-intro">
+        <h1>My Tickets</h1>
+        <p class="muted">View your bookings, complete pending payments, or cancel unpaid holds.</p>
+      </section>
+
+      <div id="tickets-error" class="alert alert-error" role="alert" hidden></div>
+      <p id="tickets-loading" class="muted">Loading your bookings...</p>
+      <section id="tickets-list" class="tier-list" aria-label="Your bookings"></section>
+    </main>
+
+    <script type="module" src="/js/pages/tickets.js"></script>
+  </body>
+</html>

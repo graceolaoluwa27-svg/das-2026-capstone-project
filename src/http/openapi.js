@@ -11,8 +11,8 @@ const errorResponse = (description, codes) => ({
   ...json(ref('Error')),
 });
 
-// Calls that need to know who you are. Scalar shows an "x-user-id" box for these.
-const asUser = [{ UserId: [] }];
+// Calls that need to know who you are. Scalar shows a bearer token box for these.
+const asUser = [{ BearerAuth: [] }];
 const anyone = [];
 const eventIdParam = { name: 'id', in: 'path', required: true, description: 'Event id', schema: { type: 'string' } };
 const referenceParam = {
@@ -49,6 +49,7 @@ export const openApiDocument = {
   },
   servers: [{ url: '/', description: 'This server' }],
   tags: [
+    { name: 'Auth', description: 'Sign up, log in and inspect the signed-in user.' },
     { name: 'Events', description: 'Organizers create and publish events. Anyone can search published ones.' },
     { name: 'Bookings', description: 'Attendees book, pay and cancel. Only the person who made a booking can see or change it.' },
     { name: 'System' },
@@ -61,6 +62,58 @@ export const openApiDocument = {
         operationId: 'health',
         security: anyone,
         responses: { 200: { description: 'The server is up.', ...json({ type: 'object', properties: { status: { const: 'ok' } } }) } },
+      },
+    },
+    '/api/auth/signup': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Create an account',
+        operationId: 'signup',
+        security: anyone,
+        requestBody: { required: true, ...json(ref('SignupRequest')) },
+        responses: {
+          201: { description: 'Account created with bearer token.', ...json(ref('AuthResponse')) },
+          400: errors.validation,
+          409: errorResponse('Email already registered.', ['EMAIL_TAKEN']),
+        },
+      },
+    },
+    '/api/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Log in',
+        operationId: 'login',
+        security: anyone,
+        requestBody: { required: true, ...json(ref('LoginRequest')) },
+        responses: {
+          200: { description: 'Authenticated user and bearer token.', ...json(ref('AuthResponse')) },
+          401: errorResponse('Wrong email or password.', ['INVALID_CREDENTIALS']),
+        },
+      },
+    },
+    '/api/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Current user',
+        operationId: 'me',
+        security: asUser,
+        responses: {
+          200: { description: 'The signed-in user.', ...json(ref('UserResponse')) },
+          401: errors.unauthenticated,
+        },
+      },
+    },
+    '/api/organizer/events': {
+      get: {
+        tags: ['Events'],
+        summary: 'List organizer events',
+        operationId: 'listOrganizerEvents',
+        security: asUser,
+        responses: {
+          200: { description: 'Events owned by the organizer.', ...json({ type: 'object', properties: { events: { type: 'array', items: ref('EventDetail') } } }) },
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+        },
       },
     },
     '/api/events': {
@@ -175,6 +228,16 @@ export const openApiDocument = {
       },
     },
     '/api/bookings': {
+      get: {
+        tags: ['Bookings'],
+        summary: 'List my bookings',
+        operationId: 'listBookings',
+        security: asUser,
+        responses: {
+          200: { description: 'The caller’s bookings.', ...json({ type: 'object', properties: { bookings: { type: 'array', items: ref('Booking') } } }) },
+          401: errors.unauthenticated,
+        },
+      },
       post: {
         tags: ['Bookings'],
         summary: 'Book tickets',
@@ -260,14 +323,49 @@ export const openApiDocument = {
   },
   components: {
     securitySchemes: {
-      UserId: {
-        type: 'apiKey',
-        in: 'header',
-        name: 'x-user-id',
-        description: 'Who is calling, for example `ada` or `org-1`. Stands in for login until Build 7.',
+      BearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
       },
     },
     schemas: {
+      SignupRequest: {
+        type: 'object',
+        required: ['email', 'password'],
+        properties: {
+          name: { type: 'string' },
+          email: { type: 'string', format: 'email' },
+          password: { type: 'string', minLength: 8 },
+          role: { type: 'string', enum: ['attendee', 'organizer', 'staff'] },
+        },
+      },
+      LoginRequest: {
+        type: 'object',
+        required: ['email', 'password'],
+        properties: {
+          email: { type: 'string', format: 'email' },
+          password: { type: 'string' },
+        },
+      },
+      User: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          name: { type: ['string', 'null'] },
+          email: { type: 'string' },
+          role: { type: 'string', enum: ['attendee', 'organizer', 'staff'] },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      UserResponse: {
+        type: 'object',
+        properties: { user: ref('User') },
+      },
+      AuthResponse: {
+        type: 'object',
+        properties: { user: ref('User'), token: { type: 'string' } },
+      },
       Error: {
         type: 'object',
         required: ['error'],

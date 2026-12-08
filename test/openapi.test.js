@@ -5,7 +5,7 @@ import { Router } from '../src/http/router.js';
 import { registerApiRoutes } from '../src/http/routes.js';
 
 describe('OpenAPI document', () => {
-  const router = registerApiRoutes(new Router(), { eventService: {}, bookingService: {} });
+  const router = registerApiRoutes(new Router(), { authService: {}, eventService: {}, bookingService: {} });
   router.get('/health', () => {});
 
   const operations = Object.entries(openApiDocument.paths).flatMap(([path, methods]) =>
@@ -22,12 +22,17 @@ describe('OpenAPI document', () => {
   it('documents every API route', () => {
     const expected = [
       'GET /health',
+      'POST /api/auth/signup',
+      'POST /api/auth/login',
+      'GET /api/auth/me',
+      'GET /api/organizer/events',
       'POST /api/events',
       'GET /api/events',
       'GET /api/events/{id}',
       'POST /api/events/{id}/tiers',
       'POST /api/events/{id}/publish',
       'POST /api/events/{id}/unpublish',
+      'GET /api/bookings',
       'POST /api/bookings',
       'GET /api/bookings/{reference}',
       'POST /api/bookings/{reference}/pay',

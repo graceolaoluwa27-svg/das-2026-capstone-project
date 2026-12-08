@@ -1,174 +1,100 @@
-// Single data-access module for the frontend.
+// Real HTTP API client for Build 7.
 // Pages import only from here and never call fetch() directly.
-// In Build 6 this reads/updates mockData.js; Build 7 swaps the internals to fetch().
 
-import { mockEvents } from './mockData.js';
+import { getToken } from './session.js';
 
-const MAX_TICKETS_PER_BOOKING = 10;
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const bookings = new Map();
+async function request(method, path, body) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['content-type'] = 'application/json';
 
-function apiError(code, message, status = 400) {
-  const error = new Error(message);
-  error.code = code;
-  error.status = status;
-  return error;
-}
+  const response = await fetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
-function summarize(event) {
-  const tiers = event.tiers;
-  return {
-    id: event.id,
-    title: event.title,
-    city: event.city,
-    venue: event.venue,
-    startsAt: event.startsAt,
-    status: event.status,
-    tierCount: tiers.length,
-    minPriceCents: tiers.length ? Math.min(...tiers.map((t) => t.priceCents)) : null,
-    seatsLeft: tiers.reduce((sum, t) => sum + (t.capacity - t.sold), 0),
-  };
-}
-
-function withTiers(event) {
-  return {
-    ...summarize(event),
-    organizerId: event.organizerId,
-    tiers: event.tiers.map((tier) => ({
-      ...tier,
-      seatsLeft: tier.capacity - tier.sold,
-    })),
-  };
-}
-
-function generateReference() {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  let code = '';
-  for (const byte of bytes) code += ALPHABET[byte % ALPHABET.length];
-  return code;
-}
-
-export async function listEvents(criteria = {}, sortBy = 'date') {
-  const { q, city, maxPriceCents, onlyAvailable } = criteria;
-  const text = q?.trim().toLowerCase();
-  const wantedCity = city?.trim().toLowerCase();
-
-  let list = mockEvents
-    .filter((event) => event.status === 'published')
-    .map(summarize)
-    .filter((event) => {
-      if (text && !`${event.title} ${event.venue}`.toLowerCase().includes(text)) return false;
-      if (wantedCity && event.city.toLowerCase() !== wantedCity) return false;
-      if (maxPriceCents !== undefined && (event.minPriceCents === null || event.minPriceCents > maxPriceCents)) {
-        return false;
-      }
-      if (onlyAvailable && event.seatsLeft <= 0) return false;
-      return true;
-    });
-
-  const byTitleThenId = (a, b) =>
-    a.title.toLowerCase().localeCompare(b.title.toLowerCase()) || a.id.localeCompare(b.id);
-
-  if (sortBy === 'price') {
-    list = [...list].sort(
-      (a, b) => (a.minPriceCents ?? Infinity) - (b.minPriceCents ?? Infinity) || byTitleThenId(a, b),
-    );
-  } else if (sortBy === 'availability') {
-    list = [...list].sort((a, b) => b.seatsLeft - a.seatsLeft || byTitleThenId(a, b));
-  } else {
-    list = [...list].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || byTitleThenId(a, b));
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(payload?.error?.message || `Request failed (${response.status})`);
+    error.code = payload?.error?.code || 'REQUEST_FAILED';
+    error.status = response.status;
+    throw error;
   }
+  return payload;
+}
 
-  return { events: list };
+export function signup(data) {
+  return request('POST', '/api/auth/signup', data);
+}
+
+export function login(data) {
+  return request('POST', '/api/auth/login', data);
+}
+
+export function me() {
+  return request('GET', '/api/auth/me');
+}
+
+export function listEvents(criteria = {}, sortBy = 'date') {
+  const params = new URLSearchParams();
+  if (criteria.q?.trim()) params.set('q', criteria.q.trim());
+  if (criteria.city?.trim()) params.set('city', criteria.city.trim());
+  if (criteria.maxPriceCents !== undefined) params.set('maxPriceCents', String(criteria.maxPriceCents));
+  if (criteria.onlyAvailable) params.set('onlyAvailable', 'true');
+  if (sortBy) params.set('sort', sortBy);
+
+  const qs = params.toString();
+  return request('GET', qs ? `/api/events?${qs}` : '/api/events');
 }
 
 export async function listCities() {
-  const cities = new Set(mockEvents.filter((e) => e.status === 'published').map((e) => e.city));
+  const { events } = await listEvents();
+  const cities = new Set(events.map((e) => e.city));
   return [...cities].sort();
 }
 
-export async function getEvent(eventId) {
-  const event = mockEvents.find((e) => e.id === eventId && e.status === 'published');
-  if (!event) throw apiError('NOT_FOUND', 'Event not found', 404);
-  return withTiers(event);
+export function getEvent(eventId) {
+  return request('GET', `/api/events/${encodeURIComponent(eventId)}`);
 }
 
-export async function createBooking({ tierId, quantity }) {
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
-    throw apiError('VALIDATION', `Quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`, 400);
-  }
-
-  let targetEvent;
-  let targetTier;
-  for (const event of mockEvents) {
-    const found = event.tiers.find((t) => t.id === tierId);
-    if (found) {
-      targetEvent = event;
-      targetTier = found;
-      break;
-    }
-  }
-  if (!targetTier) throw apiError('NOT_FOUND', 'Ticket tier not found', 404);
-
-  const left = targetTier.capacity - targetTier.sold;
-  if (left < quantity) {
-    const msg = left <= 0 ? `${targetTier.name} is sold out` : `Only ${left} ticket(s) left in ${targetTier.name}`;
-    throw apiError('SOLD_OUT', msg, 409);
-  }
-
-  targetTier.sold += quantity;
-
-  let reference;
-  do {
-    reference = generateReference();
-  } while (bookings.has(reference));
-
-  const booking = {
-    reference,
-    eventId: targetEvent.id,
-    tierId: targetTier.id,
-    tierName: targetTier.name,
-    quantity,
-    amountCents: targetTier.priceCents * quantity,
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-  };
-  bookings.set(reference, booking);
-  return { ...booking };
+export function listOrganizerEvents() {
+  return request('GET', '/api/organizer/events');
 }
 
-export async function pay(reference, { paymentToken }) {
-  const booking = bookings.get(reference);
-  if (!booking) throw apiError('NOT_FOUND', 'Booking not found', 404);
-  if (booking.status !== 'pending') {
-    throw apiError('INVALID_TRANSITION', `Cannot pay a ${booking.status} booking`, 409);
-  }
-  if (paymentToken !== 'tok_success') {
-    throw apiError('PAYMENT_DECLINED', 'The card was declined. Try another card.', 402);
-  }
-
-  booking.status = 'paid';
-  booking.paidAt = new Date().toISOString();
-  return { ...booking };
+export function createEvent(data) {
+  return request('POST', '/api/events', data);
 }
 
-export async function cancelBooking(reference) {
-  const booking = bookings.get(reference);
-  if (!booking) throw apiError('NOT_FOUND', 'Booking not found', 404);
-  if (booking.status !== 'pending') {
-    throw apiError('INVALID_STATE', 'Only unpaid bookings can be cancelled for now', 409);
-  }
+export function addTier(eventId, data) {
+  return request('POST', `/api/events/${encodeURIComponent(eventId)}/tiers`, data);
+}
 
-  for (const event of mockEvents) {
-    const tier = event.tiers.find((t) => t.id === booking.tierId);
-    if (tier) {
-      tier.sold = Math.max(0, tier.sold - booking.quantity);
-      break;
-    }
-  }
+export function publishEvent(eventId) {
+  return request('POST', `/api/events/${encodeURIComponent(eventId)}/publish`);
+}
 
-  booking.status = 'cancelled';
-  booking.cancelledAt = new Date().toISOString();
-  return { ...booking };
+export function unpublishEvent(eventId) {
+  return request('POST', `/api/events/${encodeURIComponent(eventId)}/unpublish`);
+}
+
+export function listBookings() {
+  return request('GET', '/api/bookings');
+}
+
+export function createBooking({ tierId, quantity }) {
+  return request('POST', '/api/bookings', { tierId, quantity });
+}
+
+export function getBooking(reference) {
+  return request('GET', `/api/bookings/${encodeURIComponent(reference)}`);
+}
+
+export function pay(reference, { paymentToken }) {
+  return request('POST', `/api/bookings/${encodeURIComponent(reference)}/pay`, { paymentToken });
+}
+
+export function cancelBooking(reference) {
+  return request('POST', `/api/bookings/${encodeURIComponent(reference)}/cancel`);
 }

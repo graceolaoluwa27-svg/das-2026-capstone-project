@@ -1,4 +1,5 @@
 import { cancelBooking, createBooking, getEvent, pay } from '../api.js';
+import { renderNav } from '../session.js';
 import { clear, el, formatCountdown, formatDate, formatPrice } from '../ui.js';
 
 const MAX_PER_BOOKING = 10;
@@ -112,7 +113,15 @@ async function handleBook(tierId, quantity, button) {
     await refreshEvent();
     renderCheckout();
   } catch (error) {
-    showPageError(error.message || 'Could not create booking.');
+    if (error.status === 401) {
+      clear(eventError);
+      eventError.appendChild(document.createTextNode('Please '));
+      eventError.appendChild(el('a', { href: `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}` }, 'sign in'));
+      eventError.appendChild(document.createTextNode(' to book tickets.'));
+      eventError.hidden = false;
+    } else {
+      showPageError(error.message || 'Could not create booking.');
+    }
     button.disabled = false;
   }
 }
@@ -254,6 +263,7 @@ async function refreshEvent() {
 }
 
 async function init() {
+  renderNav(document.querySelector('.header-nav'));
   if (!eventId) {
     showPageError('Missing event id. Pick an event from the events list.');
     return;

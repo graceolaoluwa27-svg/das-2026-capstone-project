@@ -51,4 +51,12 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** All Build 6 HTML, CSS, and ES module files created under `public/`.
 - **What was wrong (or "nothing"):** Kept `Event Ticketing` in `public/index.html` so the existing `test/httpApp.test.js` check on `/` continues to pass; note that mock state in `mockData.js` lives in browser memory and resets on page reload until Build 7 connects `api.js` to the real backend via `fetch`.
 
+## Build 7
+
+### Prompt 1: login, roles, ownership, and connected frontend (docs/build-7.md)
+- **What I asked:** Implement Build 7: `src/lib/password.js` (scrypt + constant-time compare), `src/lib/token.js` (HS256), `src/services/authService.js`, `src/http/guards.js`, replace `x-user-id` with bearer tokens, add user/booking repository methods, connect `public/js/api.js` to `fetch()`, add `session.js`, `login.html`, `tickets.html`, `organizer.html`, and add auth/role tests.
+- **What came back:** Full auth backend, role & ownership guards, updated OpenAPI spec + `test/api.test.js` + `test/openapi.test.js`, new `test/auth.test.js`, and connected frontend pages.
+- **What was wrong (or "nothing"):** Updated `test/api.test.js` and `test/openapi.test.js` alongside `routes.js` and `openapi.js` because `api.test.js` still sent `x-user-id` and `openapi.test.js` asserts an exact route list. Also added a `PRAGMA table_info(users)` migration check in `src/db/connection.js` so any pre-existing `data/ticketing.db` file gets the new `password_hash` column automatically.
+
+
 
