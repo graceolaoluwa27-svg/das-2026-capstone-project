@@ -44,3 +44,11 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
 - **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
 
+## Build 6
+
+### Prompt 1: frontend on mock data (docs/build-6.md)
+- **What I asked:** Implement Build 6: `public/index.html`, `public/event.html`, `public/css/styles.css`, `public/js/ui.js` (`el` with `textContent` only, `formatPrice` for whole cents), `public/js/mockData.js`, `public/js/api.js` (matching `docs/api-examples.md` shapes), `public/js/pages/home.js`, and `public/js/pages/event.js` (sold-out disablement, quantity cap at `min(10, seatsLeft)`, checkout hold countdown, mock card decline/retry).
+- **What came back:** All Build 6 HTML, CSS, and ES module files created under `public/`.
+- **What was wrong (or "nothing"):** Kept `Event Ticketing` in `public/index.html` so the existing `test/httpApp.test.js` check on `/` continues to pass; note that mock state in `mockData.js` lives in browser memory and resets on page reload until Build 7 connects `api.js` to the real backend via `fetch`.
+
+

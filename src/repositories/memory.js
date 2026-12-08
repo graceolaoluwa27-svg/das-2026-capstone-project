@@ -9,11 +9,26 @@
 const copy = (record) => (record === undefined ? undefined : structuredClone(record));
 
 export function createMemoryRepository() {
+  const users = new Map(); // userId -> user
+  const usersByEmail = new Map(); // email -> user
   const events = new Map(); // eventId -> event
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
 
   return {
+    async insertUser(user) {
+      const stored = copy(user);
+      users.set(stored.id, stored);
+      if (stored.email) usersByEmail.set(stored.email.toLowerCase(), stored);
+      return copy(stored);
+    },
+    async findUserByEmail(email) {
+      return copy(usersByEmail.get(String(email).toLowerCase()));
+    },
+    async findUserById(id) {
+      return copy(users.get(id));
+    },
+
     async insertEvent(event) {
       events.set(event.id, copy(event));
       return copy(event);
@@ -70,6 +85,9 @@ export function createMemoryRepository() {
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
+    },
+    async listBookingsByUser(userId) {
+      return [...bookings.values()].filter((booking) => booking.userId === userId).map(copy);
     },
 
     close() {},

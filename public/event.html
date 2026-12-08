@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Event Details — Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">Event Ticketing</a>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="/">Events</a>
+          <a href="/docs">API Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <a class="back-link" href="/">&larr; Back to all events</a>
+
+      <div id="event-error" class="alert alert-error" role="alert" hidden></div>
+
+      <div id="event-layout" class="event-layout" hidden>
+        <section id="event-header" class="panel"></section>
+        <section id="tiers-section" class="panel">
+          <h2>Ticket Tiers</h2>
+          <p class="muted">Select a tier and quantity (up to 10 tickets per booking).</p>
+          <div id="tiers-list" class="tier-list"></div>
+        </section>
+        <section id="checkout-section" class="panel" hidden></section>
+      </div>
+    </main>
+
+    <script type="module" src="/js/pages/event.js"></script>
+  </body>
+</html>

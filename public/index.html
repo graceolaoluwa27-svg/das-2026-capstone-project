@@ -1,14 +1,71 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Event Ticketing</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Event Ticketing — Browse Events</title>
+    <link rel="stylesheet" href="/css/styles.css" />
   </head>
   <body>
-    <main>
-      <h1>Event Ticketing</h1>
-      <p>The Build 4 server is running. Read the <a href="/docs">API docs</a>.</p>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">Event Ticketing</a>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="/">Events</a>
+          <a href="/docs">API Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="page-intro">
+        <h1>Upcoming Events</h1>
+        <p class="muted">Browse, filter, and book tickets across Nigeria.</p>
+      </section>
+
+      <section class="panel" aria-label="Search and filter events">
+        <form id="filters-form" class="filters-form">
+          <div class="field">
+            <label for="filter-q">Search</label>
+            <input id="filter-q" name="q" type="search" placeholder="Title or venue..." />
+          </div>
+
+          <div class="field">
+            <label for="filter-city">City</label>
+            <select id="filter-city" name="city">
+              <option value="">All cities</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-max-price">Max price (₦)</label>
+            <input id="filter-max-price" name="maxPrice" type="number" min="0" step="100" placeholder="Any price" />
+          </div>
+
+          <div class="field">
+            <label for="filter-sort">Sort by</label>
+            <select id="filter-sort" name="sort">
+              <option value="date">Date (earliest first)</option>
+              <option value="price">Price (lowest first)</option>
+              <option value="availability">Availability (most seats)</option>
+            </select>
+          </div>
+
+          <div class="field-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <button type="button" id="clear-filters" class="btn btn-secondary">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="results-bar">
+        <p id="results-count" class="muted" aria-live="polite"></p>
+      </div>
+
+      <div id="events-error" class="alert alert-error" role="alert" hidden></div>
+      <section id="events-list" class="events-grid" aria-label="Event results"></section>
     </main>
+
+    <script type="module" src="/js/pages/home.js"></script>
   </body>
 </html>

@@ -13,6 +13,17 @@ function withoutNulls(record) {
   return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== null));
 }
 
+const toUser = (row) =>
+  row &&
+  withoutNulls({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    passwordHash: row.password_hash,
+    role: row.role,
+    createdAt: row.created_at,
+  });
+
 const toEvent = (row) =>
   row && {
     id: row.id,
@@ -54,6 +65,12 @@ const toBooking = (row) =>
 export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
   const sql = {
     ensureUser: db.prepare('INSERT OR IGNORE INTO users (id) VALUES (?)'),
+    insertUser: db.prepare(
+      `INSERT INTO users (id, name, email, password_hash, role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ),
+    findUserByEmail: db.prepare('SELECT * FROM users WHERE lower(email) = lower(?)'),
+    findUserById: db.prepare('SELECT * FROM users WHERE id = ?'),
 
     insertEvent: db.prepare(
       `INSERT INTO events (id, organizer_id, title, city, venue, starts_at, status)
@@ -91,17 +108,37 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     findBookingByReference: db.prepare('SELECT * FROM bookings WHERE reference = ?'),
+    listBookingsByUser: db.prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC, rowid DESC'),
     updateBooking: db.prepare(
       `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?
        WHERE reference = ?`,
     ),
   };
 
+  const findUserById = (id) => toUser(sql.findUserById.get(id));
   const findEvent = (id) => toEvent(sql.findEvent.get(id));
   const findTier = (id) => toTier(sql.findTier.get(id));
   const findBooking = (reference) => toBooking(sql.findBookingByReference.get(reference));
 
   return {
+    async insertUser(user) {
+      sql.insertUser.run(
+        user.id,
+        user.name ?? null,
+        user.email,
+        user.passwordHash,
+        user.role,
+        user.createdAt,
+      );
+      return findUserById(user.id);
+    },
+    async findUserByEmail(email) {
+      return toUser(sql.findUserByEmail.get(email));
+    },
+    async findUserById(id) {
+      return findUserById(id);
+    },
+
     async insertEvent(event) {
       sql.ensureUser.run(event.organizerId);
       sql.insertEvent.run(
@@ -180,6 +217,9 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         booking.reference,
       );
       return findBooking(booking.reference);
+    },
+    async listBookingsByUser(userId) {
+      return sql.listBookingsByUser.all(userId).map(toBooking);
     },
 
     close() {
